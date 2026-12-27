@@ -19,6 +19,6 @@ jobs:
       - id: out
         uses: actions/deploy-pages@v5
       - name: keep the daily run on (GitHub turns it off after 60 quiet days)
-        if: github.event_name == 'schedule'
+        if: github.event_name != 'push'
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"
         env: { GH_TOKEN: "${{ github.token }}" }
