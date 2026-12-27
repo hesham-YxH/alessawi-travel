@@ -1,0 +1,24 @@
+name: site
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '23 4 * * *' }] # once a day: fresh words for search engines, and the free database stays awake
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write, actions: write }
+concurrency: { group: site }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: { name: github-pages, url: "${{ steps.out.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: node refresh.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: public }
+      - id: out
+        uses: actions/deploy-pages@v5
+      - name: keep the daily run on (GitHub turns it off after 60 quiet days)
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"
+        env: { GH_TOKEN: "${{ github.token }}" }
